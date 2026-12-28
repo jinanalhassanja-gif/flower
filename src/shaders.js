@@ -98,6 +98,7 @@ export const wordVertex = /* glsl */ `
       n = vec3(0.0, 1.0, 0.0);
       arrive = 1.0;
       vShow = uLoose * smoothstep(0.0, 0.12, life) * smoothstep(1.0, 0.88, life);
+      vShow *= smoothstep(1.5, 4.0, distance(cameraPosition, at));   // never right in the viewer's face
       vFlight = 0.25;
     } else {
       float open;

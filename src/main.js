@@ -31,13 +31,14 @@ function growAt(t, u) {
   u.uLoose.value = ease(t, 20, 26)
 }
 
-// Camera keys: time, distance, azimuth, elevation (degrees), look-at height (null = follow the bud)
+// Camera keys: time, distance, azimuth, elevation (degrees), look-at height (null = follow the bud),
+// and the width that must stay in view, which moves the camera back on tall phone screens
 const SHOTS = [
-  [0, 4.4, -58, 10, null],
-  [9, 7.4, -30, 12, null],
-  [16, 8.6, 26, 24, null],
-  [21, 8.2, 8, 30, null],
-  [END, 22, -14, 6, 0.9],
+  [0, 4.4, -58, 10, null, 1.7],
+  [9, 7.4, -30, 12, null, 2.8],
+  [16, 8.6, 26, 24, null, 5],
+  [21, 8.2, 8, 30, null, 5],
+  [END, 22, -14, 6, 0.9, 5.6],
 ]
 
 function cameraAt(t, camera, target) {
@@ -47,9 +48,10 @@ function cameraAt(t, camera, target) {
   const mix = (n) => THREE.MathUtils.lerp(a[n], b[n], k)
   const follow = 0.3 + 5.4 * (0.05 + 0.95 * ease(t, 0.5, 13)) + 0.35 * ease(t, 1, 15)
   target.set(0, THREE.MathUtils.lerp(a[4] ?? follow, b[4] ?? follow, k), 0)
-  const portrait = Math.max(1, 0.92 / camera.aspect)
+  const viewWidth = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect // at distance 1
+  const distance = Math.max(mix(1), mix(5) / viewWidth)
   const az = THREE.MathUtils.degToRad(mix(2)), el = THREE.MathUtils.degToRad(mix(3))
-  camera.position.setFromSphericalCoords(mix(1) * portrait, Math.PI / 2 - el, az).add(target)
+  camera.position.setFromSphericalCoords(distance, Math.PI / 2 - el, az).add(target)
   camera.position.y = Math.max(0.3, camera.position.y)
   camera.lookAt(target)
 }
@@ -118,7 +120,7 @@ async function start() {
   const controls = new OrbitControls(camera, canvas)
   Object.assign(controls, {
     enabled: false, enableDamping: true, enablePan: false, autoRotate: !calm, autoRotateSpeed: 0.4,
-    minDistance: 2.5, maxDistance: 34, maxPolarAngle: Math.PI / 2 - 0.03,
+    minDistance: 2.5, maxDistance: 40, maxPolarAngle: Math.PI / 2 - 0.03,
   })
 
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }))
@@ -126,8 +128,9 @@ async function start() {
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.28, 0.6, 0.62))
   composer.addPass(new OutputPass())
 
+  let quality = 1 // lowered below if the device can't keep up
   function resize() {
-    const ratio = Math.min(devicePixelRatio, 2)
+    const ratio = Math.max(Math.min(1, devicePixelRatio), Math.min(devicePixelRatio, 2) * quality)
     renderer.setPixelRatio(ratio)
     renderer.setSize(innerWidth, innerHeight, false)
     composer.setPixelRatio(ratio)
@@ -140,17 +143,52 @@ async function start() {
   resize()
 
   let t = frozen ?? (calm ? END : 0)
-  const replay = () => { t = 0; controls.enabled = false }
+  const hint = document.getElementById('hint')
+  const touch = matchMedia('(pointer: coarse)').matches
+  let hintTimer
+  const showHint = () => {
+    hint.classList.add('on')
+    hintTimer = setTimeout(() => hint.classList.remove('on'), 7000)
+  }
+  const replay = () => {
+    t = 0
+    controls.enabled = false
+    clearTimeout(hintTimer)
+    hint.classList.remove('on')
+  }
   addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey) replay() })
-  canvas.addEventListener('dblclick', replay)
+
+  // Double-click or double-tap. Phones report dblclick unreliably, so taps are timed here;
+  // drags and pinches don't count.
+  let down = null, lastTap = null
+  canvas.addEventListener('pointerdown', (e) => {
+    down = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY, at: e.timeStamp } : null
+    if (!e.isPrimary) lastTap = null
+  })
+  canvas.addEventListener('pointerup', (e) => {
+    const near = (p, limit) => p && Math.hypot(e.clientX - p.x, e.clientY - p.y) < limit
+    if (!near(down, 12) || e.timeStamp - down.at > 300) { lastTap = null; return }
+    if (near(lastTap, 40) && e.timeStamp - lastTap.at < 400) { lastTap = null; replay() }
+    else lastTap = { x: e.clientX, y: e.clientY, at: e.timeStamp }
+  })
 
   const draw = () => {
     growAt(t, u)
     if (!controls.enabled) {
       cameraAt(Math.min(t, END), camera, controls.target)
-      if (t >= END && frozen === null) controls.enabled = true
+      if (t >= END && frozen === null) {
+        controls.enabled = true
+        if (touch) showHint()
+      }
     }
-    if (controls.enabled) controls.update()
+    if (controls.enabled) {
+      controls.update()
+      // Zooming in drifts up to the bloom instead of closing in on the stem.
+      const wide = THREE.MathUtils.smoothstep(camera.position.distanceTo(controls.target), 6, 20)
+      const rise = THREE.MathUtils.lerp(5.8, SHOTS[SHOTS.length - 1][4], wide) - controls.target.y
+      controls.target.y += rise
+      camera.position.y += rise
+    }
     composer.render()
   }
 
@@ -160,10 +198,16 @@ async function start() {
     document.documentElement.dataset.ready = geometry.instanceCount
     return
   }
-  let last = performance.now()
+  let last = performance.now(), frames = 0, busy = 0
   renderer.setAnimationLoop((now) => {
     t += Math.min(0.05, Math.max(0, (now - last) / 1000))
+    // Every 45 frames: if they averaged under about 38 a second, render fewer pixels.
+    if (now - last < 250) { frames++; busy += now - last }
     last = now
+    if (frames === 45) {
+      if (busy / frames > 26 && quality > 0.5) { quality *= 0.82; resize() }
+      frames = busy = 0
+    }
     draw()
   })
 }

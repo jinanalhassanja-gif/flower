@@ -2,17 +2,21 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#030104" />
     <meta name="description" content="A flower made only of the words “I love you” in 117 languages." />
     <title>Flower</title>
     <style>
-      html, body { margin: 0; height: 100%; background: #07040a; overflow: hidden; }
-      canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+      html, body { margin: 0; height: 100%; background: #030104; overflow: hidden; overscroll-behavior: none; }
+      canvas { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+      #hint { position: fixed; left: 16px; right: 16px; bottom: calc(24px + env(safe-area-inset-bottom)); margin: 0; text-align: center; color: #ffe3d6; font: 16px/1.4 Georgia, serif; text-shadow: 0 0 8px #030104, 0 0 3px #030104; opacity: 0; transition: opacity 1.2s; pointer-events: none; }
+      #hint.on { opacity: 1; }
       #error { display: none; position: fixed; inset: 0; margin: auto; height: 3em; text-align: center; color: #f6b7a2; font: 18px/1.5 Georgia, serif; }
     </style>
   </head>
   <body>
     <canvas id="scene" role="img" aria-label="A dahlia growing out of dark water. Its petals, leaves and stem are made of the words I love you in 117 languages."></canvas>
+    <p id="hint">Drag to look around, double-tap to replay</p>
     <p id="error">This page needs WebGL 2, which this browser has turned off.</p>
     <script type="module" src="/src/main.js"></script>
   </body>

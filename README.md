@@ -6,9 +6,14 @@ A 3D dahlia made only of the words "I love you" in 117 languages. Words gather o
 
 Double-click `docs/index.html`. It is one self-contained file and works offline.
 
+On a computer:
+
 - **Drag** to look around and **scroll** or pinch to zoom, once the flower has opened
 - **R** or **double-click** to watch it grow again
-- Add `?t=21` to the address to freeze one moment (in seconds)
+
+On a phone: drag with one finger, pinch to zoom, and double-tap to replay. If the device is slow, the page lowers its resolution to stay smooth.
+
+Add `?t=21` to the address to freeze one moment (in seconds)
 
 To put it online, go to the repository's **Settings → Pages**, choose *Deploy from a branch*, and pick the `/docs` folder.
 
