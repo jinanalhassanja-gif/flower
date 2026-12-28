@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="A flower made only of the words “I love you” in 117 languages." />
+    <title>Flower</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #07040a; overflow: hidden; }
+      canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+      #error { display: none; position: fixed; inset: 0; margin: auto; height: 3em; text-align: center; color: #f6b7a2; font: 18px/1.5 Georgia, serif; }
+    </style>
+  </head>
+  <body>
+    <canvas id="scene" role="img" aria-label="A dahlia growing out of dark water. Its petals, leaves and stem are made of the words I love you in 117 languages."></canvas>
+    <p id="error">This page needs WebGL 2, which this browser has turned off.</p>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
