@@ -29,6 +29,3 @@ npm run build    # rebuilds docs/index.html
 
 The bundled fonts contain only the letters used in the current phrases. New letters fall back to a system font.
 
-## Credits
-
-Inspired by [love-words-flower](https://github.com/hamzaghaffar029/creative-code-reels-main/tree/main/love-words-flower), original work by **Arpita Tech AI**, in a copy maintained by **Hamza Ghaffar**. The phrase list and the subsetted fonts come from that project; the flower, shaders and animation here are new. The fonts (Noto and Cormorant Garamond) are under the SIL Open Font License. Built with [three.js](https://threejs.org).
